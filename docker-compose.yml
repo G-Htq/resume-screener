@@ -1,0 +1,39 @@
+# 复用服务器上已有的 PostgreSQL（不另起 PG 容器）
+# app 用 host 网络，localhost:5432 直连宿主 PG（默认 pg_hba 允许 127.0.0.1，无需改 PG 配置）
+services:
+  app:
+    build:
+      context: .
+      network: host      # 构建时用宿主网络，解决容器内 DNS 解析失败（mvn/npm 能联网）
+    network_mode: host
+    environment:
+      # 保留已有部署端口；1Panel 环境通常在 .env 中设置为 8088，避免与面板服务冲突
+      SERVER_PORT: ${SERVER_PORT:-8080}
+      # 指向宿主已有的 PostgreSQL
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${DB_HOST:-localhost}:${DB_PORT:-5432}/${DB_NAME:-resume_screener}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-hr}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-}
+      UPLOAD_DIR: /app/uploads
+      # LLM 密钥（至少配一个）
+      MIMO_API_KEY: ${MIMO_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      QWEN_API_KEY: ${QWEN_API_KEY:-}
+      WENXIN_API_KEY: ${WENXIN_API_KEY:-}
+      WENXIN_SECRET_KEY: ${WENXIN_SECRET_KEY:-}
+      ZHIPU_API_KEY: ${ZHIPU_API_KEY:-}
+      MOONSHOT_API_KEY: ${MOONSHOT_API_KEY:-}
+      YI_API_KEY: ${YI_API_KEY:-}
+      # 邮件定时轮询主开关（false=仅手动按钮）
+      MAIL_POLL_ENABLED: ${MAIL_POLL_ENABLED:-false}
+      MAIL_POLL_INTERVAL: ${MAIL_POLL_INTERVAL:-600000}
+      MAIL_PARSE_WORKER_ENABLED: ${MAIL_PARSE_WORKER_ENABLED:-true}
+      MAIL_PARSE_WORKER_INTERVAL: ${MAIL_PARSE_WORKER_INTERVAL:-1000}
+      MAIL_PARSE_MAX_ATTEMPTS: ${MAIL_PARSE_MAX_ATTEMPTS:-3}
+      # 集成接口 token（主系统调用 /api/integration/** 用，留空则拒绝）
+      INTEGRATION_TOKEN: ${INTEGRATION_TOKEN:-}
+      # CORS（同源部署留空即可；前后端分离时填前端域名，逗号分隔）
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+    volumes:
+      - ./uploads:/app/uploads    # 简历附件持久化
+    # network_mode: host 下 ports 无效，app 直接占用 SERVER_PORT 指定的宿主端口
+    restart: unless-stopped

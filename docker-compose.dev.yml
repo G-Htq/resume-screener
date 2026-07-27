@@ -1,0 +1,29 @@
+# 本地开发用 PostgreSQL —— 不影响生产 docker-compose.yml
+# 启动：docker compose -f docker-compose.dev.yml up -d
+# 停止：docker compose -f docker-compose.dev.yml down
+# 重置：docker compose -f docker-compose.dev.yml down -v
+#
+# 启动后 application.properties 默认连接参数即匹配本服务：
+#   jdbc:postgresql://localhost:5432/resume_screener  用户 hr / 密码 hr
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: resume-screener-pg-dev
+    environment:
+      POSTGRES_DB: resume_screener
+      POSTGRES_USER: hr
+      POSTGRES_PASSWORD: hr
+      TZ: Asia/Shanghai
+    ports:
+      - "5432:5432"
+    volumes:
+      - resume-screener-pg-dev-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hr -d resume_screener"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  resume-screener-pg-dev-data:
